@@ -1,15 +1,22 @@
 package main
 
 import (
-	"flag"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 )
 
+type HelloRequest struct {
+	UserName string `json:"user_name"`
+}
+
 func main() {
-	port := flag.String("port", "19081", "port to listen on")
-	flag.Parse()
+	addr := os.Getenv("HTTP_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:19081"
+	}
 
 	mux := http.NewServeMux()
 
@@ -18,13 +25,23 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
-		log.Printf("[Instance :%s] Обработан запрос от %s", *port, r.RemoteAddr)
-		fmt.Fprintf(w, "Привет от инстанса на порту %s!\n", *port)
+	mux.HandleFunc("POST /hello", func(w http.ResponseWriter, r *http.Request) {
+		var req HelloRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		if req.UserName == "" {
+			http.Error(w, "user_name is required", http.StatusBadRequest)
+			return
+		}
+
+		log.Printf("[%s] Приветствуем пользователя: %s", addr, req.UserName)
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintf(w, "Hello %s!\n", req.UserName)
 	})
 
-	addr := "127.0.0.1:" + *port
-	log.Printf("Запускаю инстанс на %s...", addr)
+	log.Printf("Hello Service listening on %s...", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}

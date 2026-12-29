@@ -1,0 +1,22 @@
+services:
+  hello-1:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: hello
+    container_name: exchange_hello_1
+    environment:
+      HTTP_ADDR: ":19081"
+    ports:
+      - "127.0.0.1:19081:19081"
+
+  hello-2:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: hello
+    container_name: exchange_hello_2
+    environment:
+      HTTP_ADDR: ":19082"
+    ports:
+      - "127.0.0.1:19082:19082"
